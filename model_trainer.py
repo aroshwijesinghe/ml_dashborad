@@ -27,14 +27,6 @@ def get_model_instance(algorithm_name, task_type="Classification", hyperparamete
 
     elif algorithm_name == "XGBoost":
         n_estimators = params.get("n_estimators", 100)
-        max_depth = params.get("max_depth", None)
-        if task_type == "Classification":
-            return RandomForestClassifier(n_estimators=n_estimators, max_depth=max_depth, random_state=42, n_jobs=-1)
-        else:
-            return RandomForestRegressor(n_estimators=n_estimators, max_depth=max_depth, random_state=42, n_jobs=-1)
-
-    elif algorithm_name == "XGBoost":
-        n_estimators = params.get("n_estimators", 100)
         max_depth = params.get("max_depth", 6)
         learning_rate = params.get("learning_rate", 0.1)
         if task_type == "Classification":

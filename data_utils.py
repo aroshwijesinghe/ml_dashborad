@@ -123,7 +123,8 @@ def preprocess_data(df, target_col, selected_features=None, task_type="Classific
     # Process target
     target_encoder = None
     if task_type == "Classification":
-        if y.dtype == "object" or y.dtype.name == "category" or not np.issubdtype(y.dtype, np.number):
+        # pandas StringDtype is not a NumPy dtype, so np.issubdtype raises on it.
+        if not pd.api.types.is_numeric_dtype(y):
             target_encoder = LabelEncoder()
             y = target_encoder.fit_transform(y.astype(str))
         else:
