@@ -78,38 +78,113 @@ Random Forest uses the tree count and max depth from the sidebar. XGBoost, Light
 
 `python test_pipeline.py` loads the cleaned table and fits all four algorithms for `Salary_Bracket` and `Salary_LKR`, printing the accuracy or R² from that run.
 
-## Getting started
+## How to run
 
 ### Prerequisites
 
-Python 3.10 or newer.
+- Python 3.10 or newer (the version on the badge above).
+- `pip`.
+- No database and no API key. The CSVs in `data/` are enough to launch the app.
 
-### Run the dashboard
+`requirements.txt` sets these minimums:
+
+| Package | Minimum |
+| --- | --- |
+| streamlit | 1.30.0 |
+| kagglehub | 0.2.0 |
+| scikit-learn | 1.4.0 |
+| xgboost | 2.0.0 |
+| lightgbm | 4.0.0 |
+| catboost | 1.2.0 |
+| pandas | 2.0.0 |
+| numpy | 1.24.0 |
+| plotly | 5.18.0 |
+| openpyxl | 3.1.0 |
+
+### 1. Clone
 
 ```bash
 git clone https://github.com/aroshwijesinghe/ml_dashborad.git
 cd ml_dashborad
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-streamlit run app.py
 ```
 
-On Windows, activate the environment with `.venv\Scripts\activate`. Streamlit serves the app at [http://localhost:8501](http://localhost:8501).
+### 2. Install dependencies
 
-### Check the training pipeline
+macOS and Linux:
 
 ```bash
-python test_pipeline.py
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-### Rebuild the cleaned CSV
+Windows (Command Prompt or PowerShell). If `python` is not recognized, use `py` in these commands instead:
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+```
+
+### 3. Environment variables
+
+None are required. The dashboard calls `load_sl_it_jobs_dataset(as_raw=False)` and reads the files already in `data/`.
+
+`kagglehub` runs only if you call `load_sl_it_jobs_dataset(as_raw=True)` while `data/sri_lanka_it_jobs_dataset.csv` is missing. That download accepts one of the following (do not commit the values):
+
+| Variable | Purpose |
+| --- | --- |
+| `KAGGLE_API_TOKEN` | Kaggle API token |
+| `KAGGLE_USERNAME` and `KAGGLE_KEY` | Legacy Kaggle API username and key; both must be set |
+| `KAGGLE_CONFIG_DIR` | Optional folder that holds `kaggle.json` instead of the default `~/.kaggle/` (on Windows, `%USERPROFILE%\.kaggle\`) |
+
+`kaggle.json` needs a `username` field and a `key` field.
+
+### 4. Data files
+
+These files ship in the repo. You do not download or create them for a normal launch:
+
+| File | Used by |
+| --- | --- |
+| `data/sl_it_jobs_cleaned.csv` | The dashboard and `test_pipeline.py` |
+| `data/sri_lanka_it_jobs_dataset.csv` | `clean_dataset.py`, and the loader if the cleaned file is missing |
+| `data/sl_it_jobs_processed.csv` | Not read by the app |
+
+To rebuild the cleaned table from the raw CSV:
 
 ```bash
 python clean_dataset.py
 ```
 
-This reads `data/sri_lanka_it_jobs_dataset.csv` and writes `data/sl_it_jobs_cleaned.csv`.
+That overwrites `data/sl_it_jobs_cleaned.csv`.
+
+### 5. Start the dashboard
+
+```bash
+streamlit run app.py
+```
+
+The same command is used on Windows after the virtual environment is activated.
+
+Streamlit serves the app at [http://localhost:8501](http://localhost:8501). The first launch asks for an email in the terminal. Press Enter to leave it blank and continue. The app does not read that address.
+
+The browser shows **NexML Studio**: a sidebar on the bundled Sri Lanka IT jobs dataset, model chips (Random Forest is selected), and five tabs (Overview & Results, Live What-If Simulator, Benchmark Battle, Data Cleaning Pipeline, Dataset Explorer). The page trains on load. The benchmark tab fits Random Forest, XGBoost, LightGBM, and CatBoost, so the first view can sit on the spinner `Training ensemble model with glassmorphic diagnostics...` for a short time. The default target is `Salary_Bracket` with classification selected.
+
+### 6. Run the training check
+
+There is no pytest suite. This script loads the cleaned table and fits all four algorithms for `Salary_Bracket` and `Salary_LKR`:
+
+```bash
+python test_pipeline.py
+```
+
+It prints the row and column counts, then accuracy for classification and R² and RMSE for regression. A successful run ends with `All 4 ensemble algorithms successfully trained and verified!`
+
+### Troubleshooting
+
+- **CatBoost and Max Depth above 16.** The sidebar slider goes up to 20, and the default is 6. CatBoost rejects a depth above 16 with `Maximum tree depth is 16`. Keep Max Depth at 16 or lower when CatBoost is selected. Random Forest, XGBoost, and LightGBM accept the full slider range.
+- **Legacy `.xls` uploads.** The uploader lists `.xls`, but `requirements.txt` does not include `xlrd` or `python-calamine`. A real `.xls` file fails in the sidebar with an import error from `pandas.read_excel`. Upload `.csv` or `.xlsx` instead. `.xlsx` uses `openpyxl`, which is installed.
+- **Missing CSVs.** If `data/sl_it_jobs_cleaned.csv` is gone and the raw CSV is still there, the loader rebuilds the cleaned file. If the raw CSV is gone as well, startup raises `FileNotFoundError` for `data/sri_lanka_it_jobs_dataset.csv`. The dashboard does not call `kagglehub` on that path. Restore the file or put the raw CSV back and run `python clean_dataset.py`.
 
 ## Project structure
 
