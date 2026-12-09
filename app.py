@@ -462,7 +462,13 @@ with st.sidebar:
         feature_options = [c for c in cols if c != target_col]
         selected_features = st.multiselect("Features (X):", feature_options, default=feature_options)
         
-        is_categorical = (df[target_col].dtype == "object" or df[target_col].nunique() <= 10 or df[target_col].dtype.name == "category")
+        # pandas 3 reads text as str, not object. nunique <= 10 still marks numeric targets as classification.
+        is_categorical = (
+            pd.api.types.is_string_dtype(df[target_col])
+            or pd.api.types.is_object_dtype(df[target_col])
+            or df[target_col].dtype.name == "category"
+            or df[target_col].nunique() <= 10
+        )
         task_type = st.radio("Task Mode:", ["Classification", "Regression"], index=0 if is_categorical else 1, horizontal=True)
         
         test_size = st.slider("Test Split Size (%):", 10, 50, 20, 5) / 100.0
@@ -678,7 +684,12 @@ with tab_simulator:
         for i, col in enumerate(prep_data["feature_names"]):
             p_c = in_c1 if (i % 2 == 0) else in_c2
             if col in df.columns:
-                if df[col].dtype == "object" or df[col].dtype.name == "category":
+                # pandas 3 reads text as str, not object, so a dtype == "object" check misses Role and Domain.
+                if (
+                    pd.api.types.is_string_dtype(df[col])
+                    or pd.api.types.is_object_dtype(df[col])
+                    or df[col].dtype.name == "category"
+                ):
                     opts = df[col].dropna().unique().tolist()
                     user_inputs[col] = p_c.selectbox(f"{col}", opts, key=f"sim_{col}")
                 elif df[col].nunique() == 2 and sorted(df[col].unique().tolist()) == [0, 1]:
